@@ -1,4 +1,4 @@
-import { createInstallerRequest, installAppsOnOrg } from './github.js';
+import { createInstallerRequest, provisionOrganization } from './github.js';
 import { loadConfig } from './config.js';
 
 export default function app(appInstance, options = {}) {
@@ -17,14 +17,12 @@ export default function app(appInstance, options = {}) {
     }
 
     const request = options.request || createInstallerRequest(config);
-    await installAppsOnOrg({
+    await provisionOrganization({
       request,
-      enterprise: config.enterprise,
+      config,
       org,
-      targetApps: config.targetApps,
-      repositorySelection: config.repositorySelection,
-      repositories: config.repositories,
       log: context.log,
+      createOrganizationRequest: options.createOrganizationRequest,
     });
   });
 }

@@ -9,6 +9,10 @@ Parameters:
   InstallerAppId:
     Type: Number
     Description: App ID of the enterprise-level installer GitHub App.
+  InstallerAppClientId:
+    Type: String
+    Default: ''
+    Description: Client ID of the installer GitHub App. Required when OrganizationWebhooks is configured.
   InstallerAppInstallationId:
     Type: Number
     Description: Enterprise installation ID for the installer GitHub App.
@@ -23,6 +27,11 @@ Parameters:
   TargetAppClientIds:
     Type: CommaDelimitedList
     Description: One or more client IDs for organization-level GitHub Apps to install.
+  OrganizationWebhooks:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Optional base64-encoded JSON array of organization webhook definitions to reconcile.
   RepositorySelection:
     Type: String
     Default: all
@@ -59,10 +68,12 @@ Resources:
         Variables:
           GITHUB_ENTERPRISE_SLUG: !Ref GitHubEnterpriseSlug
           INSTALLER_APP_ID: !Ref InstallerAppId
+          INSTALLER_APP_CLIENT_ID: !Ref InstallerAppClientId
           INSTALLER_APP_INSTALLATION_ID: !Ref InstallerAppInstallationId
           INSTALLER_APP_PRIVATE_KEY: !Ref InstallerAppPrivateKey
           WEBHOOK_SECRET: !Ref WebhookSecret
           TARGET_APP_CLIENT_IDS: !Join [',', !Ref TargetAppClientIds]
+          ORGANIZATION_WEBHOOKS: !Ref OrganizationWebhooks
           REPOSITORY_SELECTION: !Ref RepositorySelection
           SELECTED_REPOSITORIES: !Join [',', !Ref SelectedRepositories]
           GITHUB_API_BASE_URL: !Ref GitHubApiBaseUrl

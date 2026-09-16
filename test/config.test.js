@@ -1,4 +1,9 @@
-import { loadConfig, normalizePrivateKey, parseList } from '../src/config.js';
+import {
+  loadConfig,
+  normalizePrivateKey,
+  parseList,
+  parseOrganizationWebhooks,
+} from '../src/config.js';
 
 const baseEnv = {
   GITHUB_ENTERPRISE_SLUG: 'octo-enterprise',
@@ -38,4 +43,43 @@ test('normalizes base64 private keys', () => {
 
 test('parses comma-separated lists', () => {
   expect(parseList(' one, two ,, three ')).toEqual(['one', 'two', 'three']);
+});
+
+test('loads base64-encoded organization webhook definitions with secure defaults', () => {
+  const definitions = [{
+    config: { url: 'https://hooks.example.com/github', secret: 'delivery-secret' },
+    events: ['push', 'pull_request', 'push'],
+  }];
+  const config = loadConfig({
+    ...baseEnv,
+    INSTALLER_APP_CLIENT_ID: 'Iv1.installer',
+    ORGANIZATION_WEBHOOKS: Buffer.from(JSON.stringify(definitions)).toString('base64'),
+  });
+
+  expect(config.installerAppClientId).toBe('Iv1.installer');
+  expect(config.organizationWebhooks).toEqual([{
+    name: 'web',
+    active: true,
+    events: ['push', 'pull_request'],
+    config: {
+      url: 'https://hooks.example.com/github',
+      content_type: 'json',
+      insecure_ssl: '0',
+      secret: 'delivery-secret',
+    },
+  }]);
+});
+
+test('requires the installer app client ID when organization webhooks are configured', () => {
+  expect(() => loadConfig({
+    ...baseEnv,
+    ORGANIZATION_WEBHOOKS: '[{"config":{"url":"https://hooks.example.com"}}]',
+  })).toThrow('INSTALLER_APP_CLIENT_ID');
+});
+
+test('rejects duplicate organization webhook destination URLs', () => {
+  expect(() => parseOrganizationWebhooks(JSON.stringify([
+    { config: { url: 'https://hooks.example.com/github' } },
+    { config: { url: 'https://hooks.example.com/github' } },
+  ]))).toThrow('more than one definition');
 });
