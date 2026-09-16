@@ -50,6 +50,79 @@ test('installs configured apps across installable enterprise organizations', asy
   ]);
 });
 
+test('continues installing organizations after an organization token request fails', async () => {
+  const request = jest.fn(async (route, parameters) => {
+    if (route === 'GET /enterprises/{enterprise}/apps/installable_organizations') {
+      return { data: [{ login: 'org-a' }, { login: 'org-b' }] };
+    }
+
+    return { data: {
+      id: parameters.org === 'org-a' ? 10 : 20,
+      app_id: 100,
+      client_id: 'Iv1.installer',
+      permissions: { organization_hooks: 'write' },
+    } };
+  });
+  const allowListError = new Error('Organization has an IP allow list enabled');
+  const createOrganizationRequest = jest.fn((_config, installationId) => {
+    if (installationId === 10) {
+      return jest.fn().mockRejectedValue(allowListError);
+    }
+
+    return jest.fn(async (route) => {
+      if (route === 'GET /orgs/{org}/hooks') {
+        return { data: [] };
+      }
+      return { data: { id: 30 } };
+    });
+  });
+  const log = { info: jest.fn(), error: jest.fn() };
+  const webhook = {
+    name: 'web',
+    active: true,
+    events: ['push'],
+    config: { url: 'https://hooks.example.com/events' },
+  };
+
+  await expect(installAppsInEnterprise({
+    request,
+    config: {
+      enterprise: 'enterprise',
+      appId: 100,
+      installerAppClientId: 'Iv1.installer',
+      targetApps: [{ clientId: 'Iv1.installer' }],
+      repositorySelection: 'none',
+      repositories: [],
+      organizationWebhooks: [webhook],
+    },
+    log,
+    createOrganizationRequest,
+  })).resolves.toEqual([
+    {
+      org: 'org-a',
+      installations: [],
+      webhooks: [],
+      error: allowListError.message,
+    },
+    {
+      org: 'org-b',
+      installations: [{
+        id: 20,
+        app_id: 100,
+        client_id: 'Iv1.installer',
+        permissions: { organization_hooks: 'write' },
+      }],
+      webhooks: [{ action: 'created', webhook: { id: 30 } }],
+    },
+  ]);
+
+  expect(log.error).toHaveBeenCalledWith(
+    { org: 'org-a', error: allowListError.message },
+    'Failed to provision organization; continuing',
+  );
+  expect(createOrganizationRequest).toHaveBeenCalledTimes(2);
+});
+
 test('uninstalls matching target app installations only', async () => {
   const request = jest.fn()
     .mockResolvedValueOnce({ data: [{ login: 'org-a' }] })

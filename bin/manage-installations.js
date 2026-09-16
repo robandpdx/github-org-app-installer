@@ -36,12 +36,18 @@ async function main() {
   const resultKey = command === 'install-all' ? 'installations' : 'uninstalled';
   const installationCount = results.reduce((total, result) => total + result[resultKey].length, 0);
   const webhookCount = results.reduce((total, result) => total + (result.webhooks || []).length, 0);
+  const failureCount = results.filter((result) => result.error).length;
   const action = command === 'install-all' ? 'installed' : 'uninstalled';
   const webhookAction = command === 'install-all' ? 'reconciled' : 'deleted';
   const organizationLabel = results.length === 1 ? 'organization' : 'organizations';
   const appLabel = installationCount === 1 ? 'app' : 'apps';
   const webhookLabel = webhookCount === 1 ? 'webhook' : 'webhooks';
-  console.log(`Processed ${results.length} ${organizationLabel}; ${installationCount} ${appLabel} ${action}; ${webhookCount} ${webhookLabel} ${webhookAction}.`);
+  const failureSummary = failureCount > 0 ? `; ${failureCount} ${failureCount === 1 ? 'organization' : 'organizations'} failed` : '';
+  console.log(`Processed ${results.length} ${organizationLabel}; ${installationCount} ${appLabel} ${action}; ${webhookCount} ${webhookLabel} ${webhookAction}${failureSummary}.`);
+
+  if (failureCount > 0) {
+    process.exitCode = 1;
+  }
 }
 
 main().catch((error) => {

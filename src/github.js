@@ -233,19 +233,32 @@ export async function provisionOrganization({
   return { installations, webhooks };
 }
 
-export async function installAppsInEnterprise({ request, config, org, log = console }) {
+export async function installAppsInEnterprise({
+  request,
+  config,
+  org,
+  log = console,
+  createOrganizationRequest = createInstallerRequest,
+}) {
   const organizations = org ? [{ login: org }] : await listInstallableOrganizations({ request, enterprise: config.enterprise });
   const results = [];
 
   for (const organization of organizations) {
     const login = organization.login;
-    const { installations, webhooks } = await provisionOrganization({
-      request,
-      config,
-      org: login,
-      log,
-    });
-    results.push({ org: login, installations, webhooks });
+    try {
+      const { installations, webhooks } = await provisionOrganization({
+        request,
+        config,
+        org: login,
+        log,
+        createOrganizationRequest,
+      });
+      results.push({ org: login, installations, webhooks });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      log.error({ org: login, error: message }, 'Failed to provision organization; continuing');
+      results.push({ org: login, installations: [], webhooks: [], error: message });
+    }
   }
 
   return results;

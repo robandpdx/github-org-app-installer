@@ -149,6 +149,8 @@ npm run uninstall-all
 
 `install-all` also reconciles the configured organization webhooks. `uninstall-all` deletes every organization webhook whose normalized destination URL matches a configured definition, then removes the configured target app installations. Keep the webhook definitions configured until after running `uninstall-all`; definitions that are absent cannot identify hooks for deletion.
 
+`install-all` logs organization-specific failures and continues processing the remaining organizations. It exits with a nonzero status after the run if any organization failed.
+
 The installer app's organization installation is retained unless it is also listed in `TARGET_APP_CLIENT_IDS`. If it is already absent during webhook cleanup, `uninstall-all` installs it temporarily with no repository access and removes that temporary installation afterward.
 
 To run against a single organization while testing:
