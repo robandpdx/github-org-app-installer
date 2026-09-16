@@ -18,9 +18,9 @@ Create the two GitHub Apps described in GitHub's [automating app installations g
    - Installed on the enterprise account.
    - Under **Enterprise permissions**, has **Enterprise organization installations: Read and write**.
    - Does not need its GitHub App webhook enabled for this deployment. Apps installed on an enterprise do not receive GitHub App webhook deliveries.
-2. **Target organization app** owned by the enterprise:
-   - Has whatever organization/repository permissions your automation requires.
-   - Its client ID is supplied to this app at deploy time.
+2. **One or more target organization apps** owned by the enterprise:
+   - Each app has whatever organization/repository permissions your automation requires.
+   - Their client IDs are supplied to this app at deploy time as a comma-delimited list.
 
 Configure a separate **global enterprise webhook** under the enterprise's settings:
 
